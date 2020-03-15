@@ -1,5 +1,7 @@
 # SonarCloud Setup
 
+file:/Users/bfisher/git/java-component-template.wiki/assets/01-SonarCloud_HomePage.png
+
 Setting-up SonarCloud is quite simple, you can click on the integration of your choice and
 follow the flow through to integrate.
 
