@@ -1,56 +1,110 @@
 # SonarCloud Setup
 
-Setting-up SonarCloud is quite simple, you can click on the integration of your choice and
-follow the flow through to integrate.
+Setting-up [SonarCloud](https://sonarcloud.io) is quite simple, you can click on the integration of your choice and
+follow the flow through to integrate. Once you have done that, and you are ready to add a project.
 
-[![SonarCloud Home Page](resources/01-SonarCloud_HomePage.png)](https://sonarcloud.io/)
+The detailed steps are:
+* Click on GitHub symbol to authenticate and link with GitHub
+* Choose the organization that you wish to link with
+* Select the repositories that you wish to incorporate
+* Continue, then create organization
+* You can then select to analyse a new project
+* Select the project you want to setup
+* Setup for the CI tool/development environment of your choice
 
-Once you have done that, and you are ready to add a project.
+## Gradle Integration
 
-Clicked on GitHub
+### Prerequisites
 
-[![SonarCloud Create New Organization](resources/02-SonarCloud_CreateNewOrg.png)](https://sonarcloud.io/)
+The following pre-requisites are required:
+1. Java installed and running
+2. Testing framework is installed and running
+3. Jacoco plugin is setup and working
+4. Gradle is setup to work with the above
 
-Clicked on Choose an organization on GitHub
+### Gradle `sonar.gradle`
+```groovy
+sonarqube {
+    properties {
+        // The projectKey for the project in Sonar (Organization + _ + Project)
+        property "sonar.projectKey", "fishey2_java-component-template"
+        
+        // The organization associated with sonar (Organization or User)
+        property "sonar.organization", "fishey2"
+   
+        // The sonar host, for SonarCloud this URL is correct
+        property "sonar.host.url", "https://sonarcloud.io"
+    
+        // The login token provided by SonarCloud
+        property "sonar.login", System.getenv("SONAR_TOKEN")
+    }
+}
+```
 
-[![SonarCloud GitHub Integration](resources/03-SonarCloud_GitHubIntegration.png)](https://sonarcloud.io/)
+It is generally bad practise to expose secrets, such as Access tokens, to the public. Hence, the `sonar.login` 
+now gets the environment variable `SONAR_TOKEN`, which is stored as a GitHub Secret.
 
-Clicked on com-roboautomator
+To run this successfully, assuming that jacoco is setup with the default config, you can use 
+`./gradlew clean build jacocoTestReport sonarqube`.
 
-[![SonarCloud Select All Repositories](resources/04-SonarCloud_SelectAllRepositories.png)](https://sonarcloud.io/)
+The reason that we run jacocoTestReport directly before, is that sonarqube will look for the `.xml` generated from
+jacoco plugin (which requires some additional config to get).
 
-Instead of selecting all, I selected Only select repositories
+```gradle
+jacocoTestReport {
+    sourceSets sourceSets.main
+    executionData test
+    reports {
+        xml.enabled true
+        csv.enabled false
+        html.enabled true
+    }
+}
+```
+Having multiple run configurations in gradle, I was required to set the sourceSets and executionData value. Then you 
+can select what reports are generated in the build/jacoco folder.
 
-[![SonarCloud Select Repositories](resources/05-SonarCloud_SelectRepositories.png)](https://sonarcloud.io/)
+If you do not do this, then SonarCloud will still integrate, however the coverage will not show.
 
-Then I selected the `plantuml_intellij_plugin` project
+## GitHub Actions
 
-[![SonarCloud Import Github Org Details](resources/06-SonarCloud_ImportGitHubOrgDetails.png)](https://sonarcloud.io/)
+### Pre-requisites
 
-Then I clicked on continue
+1. You have a working GitHub Actions pipeline
+2. You have saved the access token from SonarCLoud in GitHub Secrets as `SONAR_TOKEN`
 
-[![SonarCloud Select Plan](resources/07-SonarCloud_SelectPlan.png)](https://sonarcloud.io/)
+### Configuration
 
-Then Click Crete Organization
+There is a lot of conflicting advice on how to set Sonar integration within GitHub actions.
 
-[![SonarCloud Analyse New Project](resources/08-SonarCloud_AnalyseNewProject.png)](https://sonarcloud.io/)
+Some people are saying you should use the github actions plugin, which when used, it told me I should
+not use it.
 
-Then Clicked analyse new project
+I opted for just running it from gradle like most of the other things I have configured in the Actions 
+pipelines.
 
-[![SonarCloud Selected Repository](resources/09-SonarCloud_SelectRepository.png)](https://sonarcloud.io/)
+```yaml
+jobs:
+  test:
+    runs-on: [ubuntu-latest]
+    steps:
+      - name: Checkout Sourcecode
+        uses: actions/checkout@v1
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+      - name: Test with Coverage
+        run: ./gradlew jacocoTestReport
+      - name: Analysis with SonarCloud
+        run: ./gradlew sonarqube
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+``` 
 
-Clicked `plantuml-intellij-plugin`
+`sonarqube` does require the `GITHUB_TOKEN` within the pipeline, so even if you have the 
+`SONAR_TOKEN` hard-coded in gradle, you will still need to provide it.
 
-[![SonarCloud Setup Repository](resources/10-SonarCloud_SetupRepository.png)](https://sonarcloud.io/)
+In the pipeline, I can assume that I am working on a clean environment, and I have jacocoTestReport building
+before testing and generating the `xml` report.
 
-Click Set Up
-
-[![SonarCloud CI Tool Selection](resources/11-SonarCloud_CIToolSelection.png)](https://sonarcloud.io/)
-
-Clicked Manually 
-
-[![SonarCloud Project Selection](resources/12-SonarCloud_TypeOfProject.png)](https://sonarcloud.io/)
-
-Clicked Gradle
-
-[![SonarCloud Gradle Example](resources/13-SonarCloud_GradleExample.png)](https://sonarcloud.io/)
+When `sonarqube` runs, it has the `xml` files generates and has access to them.
