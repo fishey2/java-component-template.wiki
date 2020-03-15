@@ -1,3 +1,4 @@
+![Robo-Automator](https://gist.githubusercontent.com/fishey2/0392ece102271bac168a40e268b17b0a/raw/45748adcb964c4098725851512a31a47f06c6e27/roboautomator.svg)
 [Java Component Template](https://github.com/fishey2/java-component-template/wiki)
 1. [SonarCloud](https://github.com/fishey2/java-component-template/wiki/SonarCloud)
     1. [Setup](https://github.com/fishey2/java-component-template/wiki/SonarCloudSetup)
