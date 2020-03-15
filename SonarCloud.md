@@ -1,4 +1,13 @@
-# SonarCloud Setup
+
+| Package    | Version |
+|------------|---------|
+| OpenJDK    | 13      |
+| Gradle     | 6.2.2   |
+| jacoco     | 6.2.2   |
+| sonarqube  | 2.8     |
+| JUnit      | 5.5.2   |
+
+## SonarCloud Setup
 
 Setting-up [SonarCloud](https://sonarcloud.io) is quite simple, you can click on the integration of your choice and
 follow the flow through to integrate. Once you have done that, and you are ready to add a project.
@@ -38,6 +47,12 @@ sonarqube {
         // The login token provided by SonarCloud
         property "sonar.login", System.getenv("SONAR_TOKEN")
     }
+}
+```
+
+```groovy
+plugins {
+    id "org.sonarqube" version "2.8"
 }
 ```
 
